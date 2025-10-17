@@ -2,68 +2,27 @@ use anchor_lang::prelude::*;
 
 declare_id!("7LPDu47SWCJ4vxQQSYaDp8Kc9tX3wpKVhcARuaCrtfx4");
 
-const MAX_ENERGY: u64 = 10;
-// TIME_TO_REFILL_ENERGY tính theo giây (seconds)
-const TIME_TO_REFILL_ENERGY: i64 = 60;
-#[program]
-pub mod lumberjack {
-    use super::*;
+pub mod state;
+pub mod errors;
+pub mod logic;
+pub mod instructions;
 
-    pub fn init_player(ctx: Context<InitPlayer>) -> Result<()> {
-        ctx.accounts.player.energy = MAX_ENERGY;
-        ctx.accounts.player.last_login = Clock::get()?.unix_timestamp;
+// Import account structs and handlers
+use instructions::init_player::handler as init_player_handler;
+use instructions::init_histogram::handler as init_histogram_handler;
+use instructions::chop_wood::handler as chop_wood_handler;
+use instructions::get_player_rank::handler as get_player_rank_handler;
 
-        Ok(())
-    }
-
-    pub fn chop_wood(ctx: Context<ChoopWood>) -> Result<()> {
-        let account = &mut ctx.accounts.player;
-        update_energy(account)?;
-
-        if account.energy == 0 {
-            return Err(LumberjackError::NotEnoughEnergy.into());
-        }
-
-        account.wood += 1;
-        account.energy -= 1;
-
-        Ok(())
-    }
-}
-
-pub fn update_energy(player: &mut Account<PlayerData>) -> Result<()> {
-    let mut time_passed = Clock::get()?.unix_timestamp - player.last_login;
-    let mut time_spent = 0;
-
-    while time_passed > TIME_TO_REFILL_ENERGY  {
-        time_passed -= TIME_TO_REFILL_ENERGY;
-        player.energy += 1;
-        time_spent += TIME_TO_REFILL_ENERGY;
-
-        if player.energy >= MAX_ENERGY {
-            break;
-        }
-    }
-
-    if player.energy >= MAX_ENERGY {
-        player.last_login = Clock::get()?.unix_timestamp;
-    } else {
-        player.last_login += time_spent;
-    }
-
-    Ok(())
-}
-
+// Account structs need to be in the same module as #[program]
 #[derive(Accounts)]
 pub struct InitPlayer<'info> {
     #[account(mut)]
     pub signer: Signer<'info>,
 
     #[account( init, payer = signer, space = 1000, seeds = [b"player", signer.key().as_ref()], bump)]
-    pub player: Account<'info, PlayerData>,
+    pub player: Account<'info, state::PlayerData>,
     pub system_program: Program<'info, System>,
 }
-
 
 #[derive(Accounts)]
 pub struct ChoopWood<'info> {
@@ -74,21 +33,54 @@ pub struct ChoopWood<'info> {
         seeds = [b"player", signer.key().as_ref()],
         bump
     )]
-    pub player: Account<'info, PlayerData>,
+    pub player: Account<'info, state::PlayerData>,
+    
+    #[account(
+        mut,
+        seeds = [b"histogram"],
+        bump
+    )]
+    pub histogram: Account<'info, state::WoodHistogram>,
 }
 
-#[account]
-pub struct PlayerData {
-    pub name: String,
-    pub level: u64,
-    pub wood: u64,
-    pub xp: u64,
-    pub energy: u64,
-    pub last_login: i64,
+#[derive(Accounts)]
+pub struct InitHistogram<'info> {
+    #[account(mut)]
+    pub signer: Signer<'info>,
+    
+    #[account(
+        init,
+        payer = signer,
+        space = 8 + (20 * 4) + 4, // discriminator + buckets + total_players
+        seeds = [b"histogram"],
+        bump
+    )]
+    pub histogram: Account<'info, state::WoodHistogram>,
+    pub system_program: Program<'info, System>,
 }
 
-#[error_code]
-pub enum LumberjackError {
-    #[msg("Not enough energy")]
-    NotEnoughEnergy,
+#[derive(Accounts)]
+pub struct GetPlayerRank<'info> {
+    pub histogram: Account<'info, state::WoodHistogram>,
+}
+
+#[program]
+pub mod lumberjack {
+    use super::*;
+
+    pub fn init_player(ctx: Context<InitPlayer>) -> Result<()> {
+        init_player_handler(ctx)
+    }
+
+    pub fn chop_wood(ctx: Context<ChoopWood>) -> Result<()> {
+        chop_wood_handler(ctx)
+    }
+
+    pub fn init_histogram(ctx: Context<InitHistogram>) -> Result<()> {
+        init_histogram_handler(ctx)
+    }
+
+    pub fn get_player_rank(ctx: Context<GetPlayerRank>, wood: u64) -> Result<u32> {
+        get_player_rank_handler(ctx, wood)
+    }
 }

@@ -46,6 +46,100 @@
               }
             ]
           }
+        },
+        {
+          "name": "histogram",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  105,
+                  115,
+                  116,
+                  111,
+                  103,
+                  114,
+                  97,
+                  109
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "get_player_rank",
+      "discriminator": [
+        206,
+        90,
+        174,
+        36,
+        20,
+        170,
+        49,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "histogram"
+        }
+      ],
+      "args": [
+        {
+          "name": "wood",
+          "type": "u64"
+        }
+      ],
+      "returns": "u32"
+    },
+    {
+      "name": "init_histogram",
+      "discriminator": [
+        236,
+        181,
+        218,
+        3,
+        145,
+        62,
+        77,
+        164
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "histogram",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  105,
+                  115,
+                  116,
+                  111,
+                  103,
+                  114,
+                  97,
+                  109
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
@@ -112,6 +206,19 @@
         147,
         128
       ]
+    },
+    {
+      "name": "WoodHistogram",
+      "discriminator": [
+        94,
+        169,
+        116,
+        147,
+        231,
+        204,
+        249,
+        130
+      ]
     }
   ],
   "errors": [
@@ -150,6 +257,27 @@
           {
             "name": "last_login",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WoodHistogram",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "buckets",
+            "type": {
+              "array": [
+                "u32",
+                20
+              ]
+            }
+          },
+          {
+            "name": "total_players",
+            "type": "u32"
           }
         ]
       }

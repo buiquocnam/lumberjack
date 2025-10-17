@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useAnchorWallet } from "@solana/wallet-adapter-react";
 import { usePlayerStats } from "@/hooks/usePlayerStats";
+import { PlayerRank } from "./PlayerRank";
 
 const MAX_ENERGY = 10;
 const TIME_TO_REFILL_ENERGY = 60; // seconds
@@ -39,7 +40,7 @@ export const PlayerStats: React.FC = () => {
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
         {data ? (
           <>
             {/* ENERGY */}
@@ -68,6 +69,9 @@ export const PlayerStats: React.FC = () => {
                 {new Date(data.lastLogin * 1000).toLocaleString()}
               </div>
             </div>
+
+            {/* RANK */}
+            <PlayerRank wood={data.wood} />
           </>
         ) : (
           <div className="col-span-full rounded-lg border border-dashed border-white/10 bg-white/5 p-4 text-sm text-slate-400">
